@@ -80,7 +80,36 @@ History Transaksi Pembelian <strong><?= $username ?></strong>
                                 <hr>
                             <?php endforeach; ?>
                         <?php endif; ?>
-                        Ongkir <?= number_to_currency($item['ongkir'], 'IDR') ?>
+                        <div class="mt-3">
+                            <table class="table table-sm table-borderless">
+                                <?php if (!empty($item['diskon_kupon']) && $item['diskon_kupon'] > 0) : ?>
+                                    <tr>
+                                        <td>Diskon Kupon <span class="badge bg-secondary"><?= esc($item['kupon_code']) ?></span></td>
+                                        <td class="text-danger text-end">- <?= number_to_currency($item['diskon_kupon'], 'IDR') ?></td>
+                                    </tr>
+                                <?php endif; ?>
+                                <?php if (!empty($item['biaya_admin']) && $item['biaya_admin'] > 0) : ?>
+                                    <tr>
+                                        <td>Biaya Admin</td>
+                                        <td class="text-end">+ <?= number_to_currency($item['biaya_admin'], 'IDR') ?></td>
+                                    </tr>
+                                <?php endif; ?>
+                                <tr>
+                                    <td>Ongkos Kirim</td>
+                                    <td class="text-end">+ <?= number_to_currency($item['ongkir'], 'IDR') ?></td>
+                                </tr>
+                                <tr class="border-top">
+                                    <th>Grand Total</th>
+                                    <th class="text-end"><?= number_to_currency($item['total_harga'], 'IDR') ?></th>
+                                </tr>
+                                <?php if (!empty($item['cashback']) && $item['cashback'] > 0) : ?>
+                                    <tr>
+                                        <th class="text-success">Cashback</th>
+                                        <th class="text-success text-end"><?= number_to_currency($item['cashback'], 'IDR') ?></th>
+                                    </tr>
+                                <?php endif; ?>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>

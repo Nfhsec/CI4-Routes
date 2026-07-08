@@ -16,7 +16,7 @@ class TransaksiController extends BaseController
 
 	public function __construct()
 	{
-		helper(['number', 'form']);
+		helper(['number', 'form', 'transaksi']);
 		$this->cart = service('cart');
 		$this->transactionModel = new TransactionModel();
 		$this->transactionDetailModel = new TransactionDetailModel();
@@ -54,14 +54,19 @@ class TransaksiController extends BaseController
 
 	public function cart_edit()
 	{
-		$i = 1;
-		foreach ($this->cart->contents() as $item) {
-			$qty = $this->request->getPost('qty' . $i++);
+		$qtys = $this->request->getPost('qty');
 
-			$this->cart->update([
-				'rowid' => $item['rowid'],
-				'qty' => $qty
-			]);
+		if ($qtys && is_array($qtys)) {
+			foreach ($qtys as $rowid => $qty) {
+				$this->cart->update([
+					'rowid' => $rowid,
+					'qty' => $qty
+				]);
+			}
+		}
+
+		if ($this->request->isAJAX()) {
+			return $this->response->setJSON(['status' => 'success']);
 		}
 
 		session()->setFlashdata(
@@ -176,13 +181,24 @@ class TransaksiController extends BaseController
 		}
 
 		$ongkir = (int) $this->request->getPost('ongkir');
+		$kuponCode = $this->request->getPost('kupon_code');
+
+		$biayaAdmin = hitung_biaya_admin($subtotal);
+		$diskonKupon = hitung_diskon_kupon($subtotal, $kuponCode);
+		$cashback = hitung_cashback($subtotal);
+
+		$grandTotal = $subtotal - $diskonKupon + $biayaAdmin + $ongkir;
 
 		$transaction = [
 			'username' => $this->request->getPost('username'),
 			'alamat' => $this->request->getPost('alamat'),
 			'ongkir' => $ongkir,
-			'total_harga' => $subtotal + $ongkir,
+			'total_harga' => $grandTotal,
 			'status' => 0,
+			'biaya_admin' => $biayaAdmin,
+			'kupon_code' => $kuponCode,
+			'diskon_kupon' => $diskonKupon,
+			'cashback' => $cashback,
 		];
 
 		// insert transaction

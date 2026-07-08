@@ -44,6 +44,11 @@
 			]) ?>
 		</div>
 		<div class="col-12">
+			<label for="kupon_code" class="form-label">Kode Kupon (opsional)</label>
+			<input type="text" name="kupon_code" id="kupon_code" class="form-control" placeholder="Masukkan kode kupon, contoh: HEMAT atau SUPER">
+			<small class="text-muted">Kupon tersedia: HEMAT (15%), SUPER (20%)</small>
+		</div>
+		<div class="col-12">
 			<?= form_submit(
 				'submit',
 				'Buat Pesanan',
@@ -83,10 +88,30 @@
 					<td>Subtotal</td>
 					<td><?= number_to_currency($total, 'IDR') ?></td>
 				</tr>
+				<tr id="row_diskon" style="display: none;">
+					<td colspan="2"></td>
+					<td class="text-danger">Diskon Kupon</td>
+					<td class="text-danger">-IDR <span id="val_diskon"></span> <span id="label_kupon"></span></td>
+				</tr>
 				<tr>
 					<td colspan="2"></td>
-					<td>Total</td>
-					<td><span id="total"><?= number_to_currency($total, 'IDR') ?></span></td>
+					<td>Biaya Admin</td>
+					<td>IDR <span id="val_admin"></span></td>
+				</tr>
+				<tr id="row_cashback" style="display: none;">
+					<td colspan="2"></td>
+					<td class="text-success">Cashback</td>
+					<td class="text-success">IDR <span id="val_cashback"></span></td>
+				</tr>
+				<tr>
+					<td colspan="2"></td>
+					<td class="text-info">Subtotal<br>(+Admin-Kupon)</td>
+					<td><strong>IDR <span id="val_subtotal_admin"></span></strong></td>
+				</tr>
+				<tr>
+					<td colspan="2"></td>
+					<td><strong>Grand Total<br>(incl. Ongkir)</strong></td>
+					<td><strong>IDR <span id="val_grand_total"></span></strong></td>
 				</tr>
 			</tbody>
 		</table>
@@ -99,15 +124,64 @@
 	$(document).ready(function () {
 		let ongkir = 0;
 		let subtotal = <?= $total ?>;
+		let kuponCode = '';
+
 		hitungTotal();
 
 		function hitungTotal() {
-			let total = subtotal + ongkir;
+			let adminFee = 0;
+			if (subtotal <= 20000000) {
+				adminFee = subtotal * 0.005;
+			} else {
+				adminFee = subtotal * 0.0075;
+			}
+
+			let diskon = 0;
+			let kuponLabel = '';
+			let kuponUpper = kuponCode.toUpperCase().trim();
+			if (kuponUpper === 'HEMAT') {
+				diskon = subtotal * 0.15;
+				kuponLabel = '15%';
+			} else if (kuponUpper === 'SUPER') {
+				diskon = subtotal * 0.20;
+				kuponLabel = '20%';
+			}
+
+			let cashback = 0;
+			if (subtotal > 10000000) {
+				cashback = subtotal * 0.02;
+			}
+
+			let subtotalAdmin = subtotal - diskon + adminFee;
+			let grandTotal = subtotalAdmin + ongkir;
 
 			$("#ongkir").val(ongkir);
-			$("#total").text(`IDR ${total.toLocaleString('id-ID')}`);
-			$("#total_harga").val(total);
+			$("#val_admin").text(Math.round(adminFee).toLocaleString('en-US'));
+			
+			if (diskon > 0) {
+				$("#row_diskon").show();
+				$("#label_kupon").text(`(${kuponLabel})`);
+				$("#val_diskon").text(Math.round(diskon).toLocaleString('en-US'));
+			} else {
+				$("#row_diskon").hide();
+			}
+
+			if (cashback > 0) {
+				$("#row_cashback").show();
+				$("#val_cashback").text(Math.round(cashback).toLocaleString('en-US'));
+			} else {
+				$("#row_cashback").hide();
+			}
+
+			$("#val_subtotal_admin").text(Math.round(subtotalAdmin).toLocaleString('en-US'));
+			$("#val_grand_total").text(Math.round(grandTotal).toLocaleString('en-US'));
+			$("#total_harga").val(grandTotal);
 		}
+
+		$("#kupon_code").on('input', function() {
+			kuponCode = $(this).val();
+			hitungTotal();
+		});
 
 		$('#kelurahan').select2({
 			placeholder: 'Cari daerah tujuan',
@@ -150,6 +224,9 @@
 							})
 						);
 					});
+					if (data.length > 0) {
+						$("#layanan").trigger('change');
+					}
 				}
 			});
 		});
